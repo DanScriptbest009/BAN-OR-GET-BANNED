@@ -1,0 +1,341 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local CoreGui = game:GetService("CoreGui")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+
+local SPIN_SPEED = 25
+local isActive = false
+local loopConn = nil
+local spinAngle = 0
+local hue = 0
+
+local oldGui = CoreGui:FindFirstChild("DanHub_MoneyGUI")
+if oldGui then oldGui:Destroy() end
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "DanHub_MoneyGUI"
+screenGui.ResetOnSpawn = false
+screenGui.IgnoreGuiInset = true
+screenGui.Parent = CoreGui
+
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 220, 0, 120)
+mainFrame.Position = UDim2.new(0.5, -110, 0.7, 0)
+mainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+mainFrame.BackgroundTransparency = 0.15
+mainFrame.BorderSizePixel = 0
+mainFrame.Parent = screenGui
+mainFrame.ClipsDescendants = true
+
+local mainCorner = Instance.new("UICorner", mainFrame)
+mainCorner.CornerRadius = UDim.new(0, 16)
+
+local gradient = Instance.new("UIGradient", mainFrame)
+gradient.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(30, 30, 40)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(15, 15, 20))
+})
+gradient.Rotation = 45
+
+local glowBorder = Instance.new("UIStroke", mainFrame)
+glowBorder.Color = Color3.fromRGB(100, 50, 255)
+glowBorder.Thickness = 2
+glowBorder.Transparency = 0.3
+
+local particles = Instance.new("Frame")
+particles.Size = UDim2.new(1, 0, 1, 0)
+particles.BackgroundTransparency = 1
+particles.Parent = mainFrame
+particles.ClipsDescendants = true
+
+for i = 1, 12 do
+    local dot = Instance.new("Frame")
+    dot.Size = UDim2.new(0, 4, 0, 4)
+    dot.Position = UDim2.new(math.random(), 0, math.random(), 0)
+    dot.BackgroundColor3 = Color3.fromRGB(150, 100, 255)
+    dot.BackgroundTransparency = 0.5
+    dot.BorderSizePixel = 0
+    dot.Parent = particles
+    
+    local dotCorner = Instance.new("UICorner", dot)
+    dotCorner.CornerRadius = UDim.new(1, 0)
+    
+    spawn(function()
+        while true do
+            local targetPos = UDim2.new(math.random(), 0, math.random(), 0)
+            local targetTrans = math.random(30, 80) / 100
+            local tween = TweenService:Create(dot, TweenInfo.new(math.random(2, 5), Enum.EasingStyle.Linear, Enum.EasingDirection.InOut), {
+                Position = targetPos,
+                BackgroundTransparency = targetTrans
+            })
+            tween:Play()
+            task.wait(math.random(2, 5))
+        end
+    end)
+end
+
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Size = UDim2.new(1, 0, 0, 30)
+titleLabel.Position = UDim2.new(0, 0, 0, 10)
+titleLabel.BackgroundTransparency = 1
+titleLabel.Text = "DANHUB"
+titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+titleLabel.TextSize = 22
+titleLabel.Font = Enum.Font.GothamBold
+titleLabel.Parent = mainFrame
+
+local subtitleLabel = Instance.new("TextLabel")
+subtitleLabel.Size = UDim2.new(1, 0, 0, 15)
+subtitleLabel.Position = UDim2.new(0, 0, 0, 35)
+subtitleLabel.BackgroundTransparency = 1
+subtitleLabel.Text = "Infinite Money"
+subtitleLabel.TextColor3 = Color3.fromRGB(150, 150, 255)
+subtitleLabel.TextSize = 11
+subtitleLabel.Font = Enum.Font.Gotham
+subtitleLabel.Parent = mainFrame
+
+local toggleButton = Instance.new("TextButton")
+toggleButton.Size = UDim2.new(0, 140, 0, 35)
+toggleButton.Position = UDim2.new(0.5, -70, 0, 60)
+toggleButton.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+toggleButton.Text = "ACTIVATE"
+toggleButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+toggleButton.TextSize = 14
+toggleButton.Font = Enum.Font.GothamBold
+toggleButton.BorderSizePixel = 0
+toggleButton.Parent = mainFrame
+toggleButton.AutoButtonColor = false
+
+local buttonCorner = Instance.new("UICorner", toggleButton)
+buttonCorner.CornerRadius = UDim.new(0, 8)
+
+local buttonGradient = Instance.new("UIGradient", toggleButton)
+buttonGradient.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(80, 50, 200)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(50, 30, 150))
+})
+
+local buttonStroke = Instance.new("UIStroke", toggleButton)
+buttonStroke.Color = Color3.fromRGB(150, 100, 255)
+buttonStroke.Thickness = 1
+buttonStroke.Transparency = 0.5
+
+local function buttonHover()
+    local hoverTween = TweenService:Create(toggleButton, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+        BackgroundColor3 = Color3.fromRGB(60, 40, 200)
+    })
+    hoverTween:Play()
+    
+    local strokeTween = TweenService:Create(buttonStroke, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+        Transparency = 0
+    })
+    strokeTween:Play()
+end
+
+local function buttonUnhover()
+    local unhoverTween = TweenService:Create(toggleButton, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+        BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+    })
+    unhoverTween:Play()
+    
+    local strokeTween = TweenService:Create(buttonStroke, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+        Transparency = 0.5
+    })
+    strokeTween:Play()
+end
+
+toggleButton.MouseEnter:Connect(buttonHover)
+toggleButton.MouseLeave:Connect(buttonUnhover)
+
+local dragging = false
+local dragStart = nil
+local panelStart = nil
+local dragInput = nil
+
+titleLabel.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        panelStart = mainFrame.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+titleLabel.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+
+RunService.RenderStepped:Connect(function()
+    if dragging and dragInput and dragStart then
+        local delta = dragInput.Position - dragStart
+        mainFrame.Position = UDim2.new(
+            panelStart.X.Scale, panelStart.X.Offset + delta.X,
+            panelStart.Y.Scale, panelStart.Y.Offset + delta.Y
+        )
+    end
+end)
+
+local function getTorso()
+    character = player.Character
+    if not character then return nil end
+    return character:FindFirstChild("Torso") or character:FindFirstChild("UpperTorso")
+end
+
+local function getMoneyParts()
+    local results = {}
+    local decoration = workspace:FindFirstChild("Decoration")
+    if not decoration then return results end
+
+    for _, child in ipairs(decoration:GetChildren()) do
+        if child:IsA("BasePart") then
+            local hasScript = child:FindFirstChildOfClass("Script")
+            local hasTouch = child:FindFirstChildOfClass("TouchTransmitter") or child:FindFirstChild("TouchInterest")
+
+            if hasScript and hasTouch then
+                table.insert(results, child)
+            end
+        end
+    end
+
+    return results
+end
+
+local function preparePart(part)
+    if not part or not part:IsA("BasePart") then return end
+    part.Anchored = true
+    part.CanCollide = false
+end
+
+local function startLoop()
+    if loopConn then loopConn:Disconnect() end
+
+    local moneyParts = getMoneyParts()
+    if #moneyParts == 0 then
+        return
+    end
+    for _, p in ipairs(moneyParts) do
+        preparePart(p)
+    end
+
+    loopConn = RunService.Heartbeat:Connect(function(dt)
+        local torso = getTorso()
+        if not torso then return end
+
+        local anyMissing = false
+        for _, p in ipairs(moneyParts) do
+            if not p or not p.Parent then anyMissing = true break end
+        end
+        if anyMissing then
+            moneyParts = getMoneyParts()
+            for _, p in ipairs(moneyParts) do preparePart(p) end
+            if #moneyParts == 0 then return end
+        end
+
+        hue = (hue + dt * 0.08) % 1
+        spinAngle = (spinAngle + dt * SPIN_SPEED) % (2 * math.pi)
+
+        for _, p in ipairs(moneyParts) do
+            pcall(function() p.Color = Color3.fromHSV(hue, 1, 1) end)
+            p.CFrame = CFrame.new(torso.Position) * CFrame.Angles(spinAngle, spinAngle * 1.3, spinAngle * 0.7)
+        end
+    end)
+end
+
+local function stopLoop()
+    if loopConn then
+        loopConn:Disconnect()
+        loopConn = nil
+    end
+end
+
+local function turnOn()
+    isActive = true
+    toggleButton.Text = "DEACTIVATE"
+    
+    local bgTween = TweenService:Create(mainFrame, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+        BackgroundColor3 = Color3.fromRGB(15, 15, 20)
+    })
+    bgTween:Play()
+    
+    local borderTween = TweenService:Create(glowBorder, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+        Color = Color3.fromRGB(100, 255, 100),
+        Transparency = 0
+    })
+    borderTween:Play()
+    
+    local buttonColorTween = TweenService:Create(toggleButton, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+        BackgroundColor3 = Color3.fromRGB(30, 80, 30)
+    })
+    buttonColorTween:Play()
+    
+    startLoop()
+end
+
+local function turnOff()
+    isActive = false
+    toggleButton.Text = "ACTIVATE"
+    
+    local bgTween = TweenService:Create(mainFrame, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+        BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+    })
+    bgTween:Play()
+    
+    local borderTween = TweenService:Create(glowBorder, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+        Color = Color3.fromRGB(100, 50, 255),
+        Transparency = 0.3
+    })
+    borderTween:Play()
+    
+    local buttonColorTween = TweenService:Create(toggleButton, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+        BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+    })
+    buttonColorTween:Play()
+    
+    stopLoop()
+end
+
+toggleButton.Activated:Connect(function()
+    if isActive then turnOff() else turnOn() end
+end)
+
+player.CharacterAdded:Connect(function(newChar)
+    character = newChar
+    newChar:WaitForChild("HumanoidRootPart")
+    if isActive then
+        task.wait(0.5)
+        startLoop()
+    end
+end)
+
+local rippleEffect = Instance.new("Frame")
+rippleEffect.Size = UDim2.new(0, 0, 0, 0)
+rippleEffect.Position = UDim2.new(0.5, 0, 0.5, 0)
+rippleEffect.AnchorPoint = Vector2.new(0.5, 0.5)
+rippleEffect.BackgroundTransparency = 1
+rippleEffect.BorderSizePixel = 0
+rippleEffect.Parent = toggleButton
+
+local rippleCorner = Instance.new("UICorner", rippleEffect)
+rippleCorner.CornerRadius = UDim.new(1, 0)
+
+toggleButton.MouseButton1Down:Connect(function()
+    rippleEffect.Size = UDim2.new(0, 0, 0, 0)
+    rippleEffect.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    rippleEffect.BackgroundTransparency = 0.7
+    
+    local growTween = TweenService:Create(rippleEffect, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+        Size = UDim2.new(0, 200, 0, 200),
+        BackgroundTransparency = 1
+    })
+    growTween:Play()
+end)
